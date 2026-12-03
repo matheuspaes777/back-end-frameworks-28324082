@@ -1,35 +1,30 @@
-# chamados-api-28324082 – Aula 6
+# chamados-api-28324082 – Aula 7
 
 Aluno: Matheus Thiago Paes de Barros – RA 28324082 – Back-end Frameworks (UNG)
 
-CRUD completo de chamados, com DTOs, validação (Bean Validation) e tratamento global de erros.
+Qualidade e documentação: perfis `dev` e `prod`, documentação OpenAPI/Swagger, testes unitários de service (JUnit 5 + Mockito) e testes de integração com MockMvc.
+
+## Executar
+
+```bash
+mvn spring-boot:run                              # perfil dev (H2 em memória)
+java -jar target/chamados-api-28324082-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod   # exige DB_URL, DB_USERNAME e DB_PASSWORD
+```
+
+## Documentação da API
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+## Testes
+
+```bash
+mvn test
+```
+
+- `service/ChamadoServiceTest`: regras de negócio com Mockito.
+- `controller/ChamadoControllerTest`: CRUD, validação e documentação via MockMvc.
 
 ## Endpoints
 
-| Método | Caminho              | Descrição                          | Respostas            |
-|--------|----------------------|------------------------------------|----------------------|
-| GET    | /api/chamados        | Lista todos os chamados            | 200                  |
-| GET    | /api/chamados/{id}   | Busca um chamado                   | 200 / 404            |
-| POST   | /api/chamados        | Cria um chamado (status ABERTO)    | 201 / 400            |
-| PUT    | /api/chamados/{id}   | Atualiza título, descrição e prioridade | 200 / 400 / 404 |
-| DELETE | /api/chamados/{id}   | Exclui um chamado                  | 204 / 404            |
-
-O status não é alterado pelo PUT.
-
-Erros usam `application/problem+json` (ProblemDetail), tratados pelo `GlobalExceptionHandler`. Validação retorna 400 com o campo `campos`.
-
-## Exemplos
-
-```bash
-curl -i -X POST http://localhost:8080/api/chamados -H "Content-Type: application/json" \
-  -d '{"titulo":"Impressora sem conexão","descricao":"Setor financeiro","prioridade":"ALTA"}'
-
-curl -i http://localhost:8080/api/chamados/1
-
-curl -i -X PUT http://localhost:8080/api/chamados/1 -H "Content-Type: application/json" \
-  -d '{"titulo":"Editado","descricao":"Novos detalhes","prioridade":"MEDIA"}'
-
-curl -i -X DELETE http://localhost:8080/api/chamados/1
-
-curl -i -X POST http://localhost:8080/api/chamados -H "Content-Type: application/json" -d '{"titulo":""}'
-```
+Os mesmos da aula 6, em `/api/chamados` e `/api/chamados/{id}`.
