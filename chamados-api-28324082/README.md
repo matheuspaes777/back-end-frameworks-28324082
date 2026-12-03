@@ -28,3 +28,13 @@ mvn test
 ## Endpoints
 
 Os mesmos da aula 6, em `/api/chamados` e `/api/chamados/{id}`.
+
+## Documentação do projeto (aula 8)
+
+Os artefatos de planejamento ficam na pasta [`docs/`](docs/):
+
+- [Requisitos funcionais e não funcionais](docs/requisitos.md)
+- [Arquitetura em camadas](docs/arquitetura.md)
+- [ADR-001: uso do Spring Boot](docs/adr-001-spring-boot.md)
+- [Riscos técnicos](docs/riscos.md)
+- [Matriz de rastreabilidade](docs/matriz-rastreabilidade.md)
