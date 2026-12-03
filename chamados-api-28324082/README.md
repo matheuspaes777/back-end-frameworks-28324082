@@ -1,40 +1,39 @@
-# chamados-api-28324082 – Aula 7
+# chamados-api-28324082 – Aula 9
 
 Aluno: Matheus Thiago Paes de Barros – RA 28324082 – Back-end Frameworks (UNG)
 
-Qualidade e documentação: perfis `dev` e `prod`, documentação OpenAPI/Swagger, testes unitários de service (JUnit 5 + Mockito) e testes de integração com MockMvc.
+API versionada em `/api/v1/chamados`, com filtros por status e prioridade, paginação com `Pageable` e documentação OpenAPI.
 
-## Executar
+## Endpoints (v1)
+
+| Método | Caminho                  | Descrição                                   | Respostas          |
+|--------|--------------------------|---------------------------------------------|--------------------|
+| GET    | /api/v1/chamados         | Lista paginada, com filtros opcionais       | 200 / 400          |
+| GET    | /api/v1/chamados/{id}    | Busca um chamado                            | 200 / 404          |
+| POST   | /api/v1/chamados         | Cria um chamado (status ABERTO)             | 201 / 400          |
+| PUT    | /api/v1/chamados/{id}    | Atualiza título, descrição e prioridade     | 200 / 400 / 404    |
+| DELETE | /api/v1/chamados/{id}    | Exclui um chamado                           | 204 / 404          |
+
+## Filtros e paginação
+
+Parâmetros de `GET /api/v1/chamados`:
+
+- `status`: `ABERTO`, `EM_ANDAMENTO` ou `FECHADO`
+- `prioridade`: `BAIXA`, `MEDIA` ou `ALTA`
+- `page` (começa em 0), `size` (padrão 10, máximo 100), `sort` (ex.: `dataCriacao,desc`)
+
+A resposta é uma página com `content`, `page`, `size`, `totalElements` e `totalPages`.
 
 ```bash
-mvn spring-boot:run                              # perfil dev (H2 em memória)
-java -jar target/chamados-api-28324082-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod   # exige DB_URL, DB_USERNAME e DB_PASSWORD
+curl -i "http://localhost:8080/api/v1/chamados?prioridade=ALTA&page=0&size=5&sort=dataCriacao,desc"
 ```
 
-## Documentação da API
+## Documentação
 
-- Swagger UI: http://localhost:8080/swagger-ui.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
+Swagger UI: http://localhost:8080/swagger-ui.html
 
 ## Testes
 
 ```bash
 mvn test
 ```
-
-- `service/ChamadoServiceTest`: regras de negócio com Mockito.
-- `controller/ChamadoControllerTest`: CRUD, validação e documentação via MockMvc.
-
-## Endpoints
-
-Os mesmos da aula 6, em `/api/chamados` e `/api/chamados/{id}`.
-
-## Documentação do projeto (aula 8)
-
-Os artefatos de planejamento ficam na pasta [`docs/`](docs/):
-
-- [Requisitos funcionais e não funcionais](docs/requisitos.md)
-- [Arquitetura em camadas](docs/arquitetura.md)
-- [ADR-001: uso do Spring Boot](docs/adr-001-spring-boot.md)
-- [Riscos técnicos](docs/riscos.md)
-- [Matriz de rastreabilidade](docs/matriz-rastreabilidade.md)

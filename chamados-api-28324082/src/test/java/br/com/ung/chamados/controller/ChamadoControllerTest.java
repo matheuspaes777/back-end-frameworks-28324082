@@ -2,6 +2,8 @@ package br.com.ung.chamados.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Nested;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -20,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Testes de integração dos endpoints /api/chamados com MockMvc.
+// Testes de integração dos endpoints /api/v1/chamados com MockMvc.
 // @Transactional faz cada teste desfazer suas alterações no H2 em memória.
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,7 +43,7 @@ class ChamadoControllerTest {
 
         @Test
         void retorna201ComStatusAbertoEId() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(CHAMADO_VALIDO))
                     .andExpect(status().isCreated())
@@ -53,7 +55,7 @@ class ChamadoControllerTest {
 
         @Test
         void ignoraStatusEnviadoPeloCliente() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"Teste\",\"prioridade\":\"BAIXA\",\"status\":\"FECHADO\"}"))
                     .andExpect(status().isCreated())
@@ -62,7 +64,7 @@ class ChamadoControllerTest {
 
         @Test
         void tituloVazio_retorna400ComCamposInvalidos() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"\",\"prioridade\":\"ALTA\"}"))
                     .andExpect(status().isBadRequest())
@@ -72,7 +74,7 @@ class ChamadoControllerTest {
 
         @Test
         void semPrioridade_retorna400ComCampoPrioridade() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"Teste\"}"))
                     .andExpect(status().isBadRequest())
@@ -82,7 +84,7 @@ class ChamadoControllerTest {
         @Test
         void tituloComMaisDe120Caracteres_retorna400() throws Exception {
             String titulo = "x".repeat(121);
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"" + titulo + "\",\"prioridade\":\"BAIXA\"}"))
                     .andExpect(status().isBadRequest())
@@ -92,7 +94,7 @@ class ChamadoControllerTest {
         @Test
         void descricaoComMaisDe1000Caracteres_retorna400() throws Exception {
             String descricao = "x".repeat(1001);
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"Teste\",\"descricao\":\"" + descricao + "\",\"prioridade\":\"BAIXA\"}"))
                     .andExpect(status().isBadRequest())
@@ -101,7 +103,7 @@ class ChamadoControllerTest {
 
         @Test
         void prioridadeDesconhecida_retorna400() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"Teste\",\"prioridade\":\"URGENTE\"}"))
                     .andExpect(status().isBadRequest())
@@ -110,7 +112,7 @@ class ChamadoControllerTest {
 
         @Test
         void jsonMalformado_retorna400() throws Exception {
-            mockMvc.perform(post("/api/chamados")
+            mockMvc.perform(post("/api/v1/chamados")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":"))
                     .andExpect(status().isBadRequest());
@@ -125,11 +127,44 @@ class ChamadoControllerTest {
         void retorna200ComArrayDeChamados() throws Exception {
             criarChamado();
 
-            mockMvc.perform(get("/api/chamados"))
+            mockMvc.perform(get("/api/v1/chamados"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                    .andExpect(jsonPath("$").isArray())
-                    .andExpect(jsonPath("$[0].titulo").value("Impressora sem conexão"));
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.content[0].titulo").value("Impressora sem conexão"));
+        }
+    }
+
+    @Nested
+    class FiltrosEPaginacao {
+
+        @Test
+        void filtraPorPrioridade() throws Exception {
+            mockMvc.perform(post("/api/v1/chamados").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content("{\"titulo\":\"Filtro alta\",\"prioridade\":\"ALTA\"}"))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(get("/api/v1/chamados").param("prioridade", "ALTA").param("size", "100"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[*].prioridade", everyItem(is("ALTA"))));
+        }
+
+        @Test
+        void paginacaoRespeitaSize() throws Exception {
+            mockMvc.perform(post("/api/v1/chamados").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content("{\"titulo\":\"Paginação\",\"prioridade\":\"BAIXA\"}"))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(get("/api/v1/chamados").param("page", "0").param("size", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.size").value(1))
+                    .andExpect(jsonPath("$.content.length()").value(1));
+        }
+
+        @Test
+        void prioridadeDesconhecidaNoFiltro_retorna400() throws Exception {
+            mockMvc.perform(get("/api/v1/chamados").param("prioridade", "URGENTE"))
+                    .andExpect(status().isBadRequest());
         }
     }
 
@@ -141,7 +176,7 @@ class ChamadoControllerTest {
         void quandoExiste_retorna200() throws Exception {
             long id = criarChamado();
 
-            mockMvc.perform(get("/api/chamados/{id}", id))
+            mockMvc.perform(get("/api/v1/chamados/{id}", id))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id))
                     .andExpect(jsonPath("$.descricao").value("Setor financeiro"));
@@ -149,14 +184,14 @@ class ChamadoControllerTest {
 
         @Test
         void quandoNaoExiste_retorna404ComDetalhe() throws Exception {
-            mockMvc.perform(get("/api/chamados/{id}", 999999L))
+            mockMvc.perform(get("/api/v1/chamados/{id}", 999999L))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.detail").value("Chamado não encontrado: id 999999"));
         }
 
         @Test
         void idNaoNumerico_retorna400() throws Exception {
-            mockMvc.perform(get("/api/chamados/abc"))
+            mockMvc.perform(get("/api/v1/chamados/abc"))
                     .andExpect(status().isBadRequest());
         }
     }
@@ -169,7 +204,7 @@ class ChamadoControllerTest {
         void retorna200ESemAlterarStatus() throws Exception {
             long id = criarChamado();
 
-            mockMvc.perform(put("/api/chamados/{id}", id)
+            mockMvc.perform(put("/api/v1/chamados/{id}", id)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"Editado\",\"descricao\":\"Novo\",\"prioridade\":\"BAIXA\"}"))
                     .andExpect(status().isOk())
@@ -180,7 +215,7 @@ class ChamadoControllerTest {
 
         @Test
         void quandoNaoExiste_retorna404() throws Exception {
-            mockMvc.perform(put("/api/chamados/{id}", 999999L)
+            mockMvc.perform(put("/api/v1/chamados/{id}", 999999L)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(CHAMADO_VALIDO))
                     .andExpect(status().isNotFound());
@@ -190,7 +225,7 @@ class ChamadoControllerTest {
         void comDadosInvalidos_retorna400() throws Exception {
             long id = criarChamado();
 
-            mockMvc.perform(put("/api/chamados/{id}", id)
+            mockMvc.perform(put("/api/v1/chamados/{id}", id)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"titulo\":\"\",\"prioridade\":\"ALTA\"}"))
                     .andExpect(status().isBadRequest())
@@ -206,16 +241,16 @@ class ChamadoControllerTest {
         void retorna204_eDepoisBuscaRetorna404() throws Exception {
             long id = criarChamado();
 
-            mockMvc.perform(delete("/api/chamados/{id}", id))
+            mockMvc.perform(delete("/api/v1/chamados/{id}", id))
                     .andExpect(status().isNoContent());
 
-            mockMvc.perform(get("/api/chamados/{id}", id))
+            mockMvc.perform(get("/api/v1/chamados/{id}", id))
                     .andExpect(status().isNotFound());
         }
 
         @Test
         void quandoNaoExiste_retorna404() throws Exception {
-            mockMvc.perform(delete("/api/chamados/{id}", 999999L))
+            mockMvc.perform(delete("/api/v1/chamados/{id}", 999999L))
                     .andExpect(status().isNotFound());
         }
     }
@@ -228,8 +263,8 @@ class ChamadoControllerTest {
         void openApiEstaDisponivel() throws Exception {
             mockMvc.perform(get("/v3/api-docs"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.paths['/api/chamados']").exists())
-                    .andExpect(jsonPath("$.paths['/api/chamados/{id}']").exists());
+                    .andExpect(jsonPath("$.paths['/api/v1/chamados']").exists())
+                    .andExpect(jsonPath("$.paths['/api/v1/chamados/{id}']").exists());
         }
 
         @Test
@@ -240,7 +275,7 @@ class ChamadoControllerTest {
     }
 
     private long criarChamado() throws Exception {
-        MvcResult resultado = mockMvc.perform(post("/api/chamados")
+        MvcResult resultado = mockMvc.perform(post("/api/v1/chamados")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CHAMADO_VALIDO))
                 .andExpect(status().isCreated())

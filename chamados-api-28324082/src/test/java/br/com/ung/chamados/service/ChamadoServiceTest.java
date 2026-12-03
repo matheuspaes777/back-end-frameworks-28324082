@@ -7,7 +7,13 @@ import br.com.ung.chamados.dto.ChamadoRequest;
 import br.com.ung.chamados.dto.ChamadoResponse;
 import br.com.ung.chamados.exception.ChamadoNaoEncontradoException;
 import br.com.ung.chamados.repository.ChamadoRepository;
+import br.com.ung.chamados.dto.PageResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -20,6 +26,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,21 +43,36 @@ class ChamadoServiceTest {
     // ---------- listar ----------
 
     @Test
-    void listar_retornaTodosOsChamadosConvertidosParaResponse() {
+    @SuppressWarnings("unchecked")
+    void listar_retornaPaginaConvertidaParaResponse() {
         Chamado chamado = chamado(1L, StatusChamado.ABERTO);
-        when(repository.findAll()).thenReturn(List.of(chamado));
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(chamado), PageRequest.of(0, 10), 1));
 
-        List<ChamadoResponse> resultado = service.listar();
+        PageResponse<ChamadoResponse> resultado = service.listar(null, null, PageRequest.of(0, 10));
 
-        assertThat(resultado).hasSize(1);
-        assertThat(resultado.get(0).titulo()).isEqualTo("Impressora");
+        assertThat(resultado.content()).hasSize(1);
+        assertThat(resultado.content().get(0).titulo()).isEqualTo("Impressora");
+        assertThat(resultado.totalElements()).isEqualTo(1);
     }
 
     @Test
-    void listar_quandoNaoHaChamados_retornaListaVazia() {
-        when(repository.findAll()).thenReturn(List.of());
+    @SuppressWarnings("unchecked")
+    void listar_quandoNaoHaChamados_retornaPaginaVazia() {
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
 
-        assertThat(service.listar()).isEmpty();
+        assertThat(service.listar(null, null, PageRequest.of(0, 10)).content()).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listar_comFiltros_consultaORepositorioComAPaginaSolicitada() {
+        Pageable pageable = PageRequest.of(0, 5);
+        when(repository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+
+        service.listar(StatusChamado.ABERTO, PrioridadeChamado.ALTA, pageable);
+
+        verify(repository).findAll(any(Specification.class), eq(pageable));
     }
 
     // ---------- buscarPorId ----------
@@ -162,7 +184,7 @@ class ChamadoServiceTest {
 
         assertThatThrownBy(() -> service.excluir(7L))
                 .isInstanceOf(ChamadoNaoEncontradoException.class);
-        verify(repository, never()).delete(any());
+        verify(repository, never()).delete(any(Chamado.class));
     }
 
     // ---------- auxiliar ----------
