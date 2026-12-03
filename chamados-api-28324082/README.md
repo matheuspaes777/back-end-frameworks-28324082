@@ -1,3 +1,5 @@
+[![CI](https://github.com/matheuspaes777/back-end-frameworks-28324082/actions/workflows/ci.yml/badge.svg)](https://github.com/matheuspaes777/back-end-frameworks-28324082/actions/workflows/ci.yml)
+
 # chamados-api-28324082 – Aula 9
 
 Aluno: Matheus Thiago Paes de Barros – RA 28324082 – Back-end Frameworks (UNG)
@@ -37,3 +39,13 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 ```bash
 mvn test
 ```
+
+## Testes e cobertura (aula 10)
+
+```bash
+mvn clean verify
+```
+
+- Relatório de testes: `target/surefire-reports/`
+- Relatório de cobertura JaCoCo: `target/site/jacoco/index.html`
+- Pipeline de CI em `.github/workflows/ci.yml` (na raiz do repositório): executa `mvn clean verify` em cada push e pull request e publica os relatórios como artefato.
